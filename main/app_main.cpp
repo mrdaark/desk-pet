@@ -50,6 +50,7 @@ void incoming(const pet::NetworkEvent&e){
 }
 void frame(lv_timer_t*){
  auto n=pet::board_now();pet::NetworkEvent* raw=nullptr;
+ pet::board_poll_orientation(n);
  for(unsigned i=0;i<8&&xQueueReceive(network_queue,&raw,0)==pdTRUE;i++){
   std::unique_ptr<pet::NetworkEvent> e(raw);
   switch(e->kind){

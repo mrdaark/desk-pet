@@ -1,4 +1,8 @@
 menu "Desk Pet"
+config PET_ORIENTATION_OFFSET
+    int "Auto-rotation mounting offset (quarter turns clockwise, 0..3)"
+    range 0 3
+    default 0
 config PET_WIFI_SSID
     string "Wi-Fi SSID (empty = offline)"
     default ""

@@ -1,4 +1,7 @@
 #include "pet/board.hpp"
+#include "pet/imu.hpp"
+#include "lvgl.h"
+#include "bsp/display.h"
 #include "esp_lv_adapter.h"
 #include "driver/gpio.h"
 #include <cassert>
@@ -9,7 +12,23 @@ void esp_lv_adapter_unlock(){++unlocks;}
 // BSP 2.0.1 forwards an esp_err_t as bool; do not rely on that wrapper.
 bool bsp_display_lock(uint32_t){return false;}
 void bsp_display_unlock(){}
-void* bsp_display_start(){return reinterpret_cast<void*>(1);}
+static lv_display_t display;static lv_obj_t screen;static int panel_index=-1,invalidations=0;
+static pet::Accel sample{1,0,0};
+static void original_read(lv_indev_t*,lv_indev_data_t* data){data->point={10,20};data->state=LV_INDEV_STATE_PRESSED;}
+static lv_indev_t input{original_read};
+lv_display_t* bsp_display_start(){return &display;}
+lv_indev_t* bsp_display_get_input_dev(){return &input;}
+lv_indev_read_cb_t lv_indev_get_read_cb(lv_indev_t*i){return i->read_cb;}
+void lv_indev_set_read_cb(lv_indev_t*i,lv_indev_read_cb_t cb){i->read_cb=cb;}
+int lv_indev_get_state(lv_indev_t*i){return i->state;}
+void lv_indev_reset(lv_indev_t*,lv_obj_t*){}
+void lv_indev_wait_release(lv_indev_t*){}
+lv_obj_t* lv_screen_active(){return &screen;}
+void lv_obj_invalidate(lv_obj_t*){++invalidations;}
+esp_err_t bsp_display_rotation_set(bsp_display_rotation_t r){panel_index=r;return ESP_OK;}
+bool pet::imu_init(){return true;}
+bool pet::imu_read(pet::Accel& a){a=sample;return true;}
+
 esp_err_t bsp_display_brightness_set(int){return ESP_OK;}
 esp_err_t gpio_config(const gpio_config_t*){return ESP_OK;}
 int gpio_get_level(int){return 1;}
@@ -21,5 +40,16 @@ int main(){
  result=1;bool stopped=false;
  try{pet::board_ui_lock();}catch(const std::runtime_error&){stopped=true;}
  assert(stopped);assert(unlocks==1);
+ result=ESP_OK;assert(pet::board_init());
+ for(unsigned n=0;n<=500;n+=100)pet::board_poll_orientation(n);
+ assert(panel_index==0&&invalidations==1);
+ lv_indev_data_t data{};input.read_cb(&input,&data);
+ assert(data.point.x==20&&data.point.y==469);
+ sample={0,-1,0};input.state=LV_INDEV_STATE_PRESSED;
+ for(unsigned n=600;n<=1200;n+=100)pet::board_poll_orientation(n);
+ assert(panel_index==0);input.state=LV_INDEV_STATE_RELEASED;
+ for(unsigned n=1300;n<=1800;n+=100)pet::board_poll_orientation(n);
+ assert(panel_index==1&&invalidations==2);
+ input.read_cb(&input,&data);assert(data.point.x==469&&data.point.y==459);
  std::cout<<"board: indefinite adapter lock and failure check passed\n";
 }

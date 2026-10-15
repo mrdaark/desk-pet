@@ -1,0 +1,2 @@
+#pragma once
+#define CONFIG_PET_ORIENTATION_OFFSET 0
