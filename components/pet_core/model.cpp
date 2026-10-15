@@ -33,7 +33,7 @@ void Model::acknowledge(){
  selected_id_.clear();
 }
 void Model::gesture(Gesture g,Millis n){
- activity_=n;if(asleep_){asleep_=false;return;}
+ activity_=n;controls_activity_=n;if(asleep_){asleep_=false;return;}
  if(g==Gesture::Double){set_screen(static_cast<Screen>((static_cast<int>(screen_)+1)%3));return;}
  if(g==Gesture::Hold){screen_=Screen::Pet;return;}
  if(screen_==Screen::Timer){timer_toggle(n);return;}
@@ -41,7 +41,7 @@ void Model::gesture(Gesture g,Millis n){
  if(std::any_of(notices_.begin(),notices_.end(),[](const Notice&a){return a.unread;}))set_screen(Screen::Notifications);
  else happy_until_=n+2000;
 }
-void Model::touch(Millis n){activity_=n;if(asleep_)asleep_=false;else happy_until_=n+2000;}
+void Model::touch(Millis n){activity_=n;controls_activity_=n;if(asleep_)asleep_=false;else happy_until_=n+2000;}
 bool Model::push_notice(Notice a,Millis n){
  if(a.expires_at<=n||std::find(seen_.begin(),seen_.end(),a.id)!=seen_.end()||std::any_of(notices_.begin(),notices_.end(),[&a](const Notice& v){return v.id==a.id;}))return false;
  if(notices_.size()==10){
@@ -51,7 +51,7 @@ bool Model::push_notice(Notice a,Millis n){
   notices_.erase(it);
  }
  seen_.push_back(a.id);if(seen_.size()>64)seen_.pop_front();notices_.push_back(std::move(a));
- if(!quiet_){asleep_=false;activity_=n;}
+ if(!quiet_){asleep_=false;activity_=n;attention_started_=n;attention_armed_=true;}
  return true;
 }
 void Model::set_task(ExternalTask t){
@@ -65,7 +65,10 @@ void Model::tick(Millis n){
 }
 Snapshot Model::snapshot(Millis n)const{
  Snapshot s;s.screen=screen_;s.focus_minutes=focus_;s.timer_running=timer_.running();s.break_offered=break_;s.remaining=timer_.active()?timer_.remaining_seconds(n):(break_?300:focus_*60);
- s.asleep=asleep_;s.quiet=quiet_;s.dimmed=n-activity_>=120000;s.brightness=brightness_;s.wifi=wifi_;s.mqtt=mqtt_;s.notices=notices_;s.task_title=task_.title;
+ s.asleep=asleep_;s.quiet=quiet_;s.dimmed=auto_dim_&&n-activity_>=120000;s.brightness=brightness_;s.wifi=wifi_;s.mqtt=mqtt_;s.notices=notices_;s.task_title=task_.title;
+ s.controls_visible=n-controls_activity_<15000;
+ s.auto_dim=auto_dim_;s.attention_active=attention_armed_&&!quiet_&&!asleep_&&n>=attention_started_&&n-attention_started_<4000;
+ s.attention_elapsed=s.attention_active?n-attention_started_:0;
  if(auto* a=selected_notice())s.active_notice_id=a->id;
  if(auto* a=preview_notice())s.preview_notice_id=a->id;
  if(asleep_)s.mood=Mood::Sleep;

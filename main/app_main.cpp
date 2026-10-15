@@ -22,6 +22,7 @@ void persist(){
  ESP_ERROR_CHECK_WITHOUT_ABORT(nvs_set_u32(settings,"focus",s.focus_minutes));
  ESP_ERROR_CHECK_WITHOUT_ABORT(nvs_set_u8(settings,"quiet",s.quiet));
  ESP_ERROR_CHECK_WITHOUT_ABORT(nvs_set_u8(settings,"brightness",s.brightness));
+ ESP_ERROR_CHECK_WITHOUT_ABORT(nvs_set_u8(settings,"auto_dim",s.auto_dim));
  ESP_ERROR_CHECK_WITHOUT_ABORT(nvs_commit(settings));dirty=false;
 }
 void action(const pet::UiAction&a){
@@ -39,10 +40,11 @@ void action(const pet::UiAction&a){
  case Type::Notice:model.cycle_notice(a.value);break;
  case Type::Quiet:model.set_quiet(!before.quiet);break;
  case Type::Sleep:model.set_sleep(true);break;
- case Type::Brightness:model.set_brightness(before.brightness<65?65:before.brightness<100?100:25);break;
+ case Type::Brightness:model.set_brightness(a.value>0?uint8_t(a.value):(before.brightness<65?65:before.brightness<100?100:25));break;
+ case Type::AutoDim:model.set_auto_dim(!before.auto_dim);break;
  }
  auto after=model.snapshot(n);
- if(after.focus_minutes!=before.focus_minutes||after.brightness!=before.brightness||after.quiet!=before.quiet){dirty=true;save_after=n+500;}
+ if(after.focus_minutes!=before.focus_minutes||after.brightness!=before.brightness||after.quiet!=before.quiet||after.auto_dim!=before.auto_dim){dirty=true;save_after=n+500;}
 }
 void incoming(const pet::NetworkEvent&e){
  auto* copy=new(std::nothrow) pet::NetworkEvent(e);
@@ -72,7 +74,7 @@ extern "C" void app_main(){
  if(nvs==ESP_ERR_NVS_NO_FREE_PAGES||nvs==ESP_ERR_NVS_NEW_VERSION_FOUND){ESP_ERROR_CHECK(nvs_flash_erase());nvs=nvs_flash_init();}
  ESP_ERROR_CHECK(nvs);
  have_settings=nvs_open("deskpet",NVS_READWRITE,&settings)==ESP_OK;
- if(have_settings){uint32_t f=25;uint8_t q=0,b=65;nvs_get_u32(settings,"focus",&f);nvs_get_u8(settings,"quiet",&q);nvs_get_u8(settings,"brightness",&b);model.set_focus_minutes(f);model.set_quiet(q==1);model.set_brightness(b>=10&&b<=100?b:65);}
+ if(have_settings){uint32_t f=25;uint8_t q=0,b=65,d=1;nvs_get_u32(settings,"focus",&f);nvs_get_u8(settings,"quiet",&q);nvs_get_u8(settings,"brightness",&b);nvs_get_u8(settings,"auto_dim",&d);model.set_auto_dim(d!=0);model.set_focus_minutes(f);model.set_quiet(q==1);model.set_brightness(b>=10&&b<=100?b:65);}
  network_queue=xQueueCreate(16,sizeof(pet::NetworkEvent*));if(!network_queue){ESP_LOGE("pet.app","No event queue");return;}
  if(!pet::board_init()){ESP_LOGE("pet.app","Board initialization failed");return;}
  pet::board_ui_lock();pet::ui_init(action);lv_timer_create(frame,40,nullptr);pet::board_ui_unlock();

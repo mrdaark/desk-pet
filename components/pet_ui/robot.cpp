@@ -27,13 +27,13 @@ void robot_init(lv_obj_t* p){
  for(int i=0;i<8;i++)shape(keyboard,11+i*19,11,12,5,0x849cc4,2);
  show(keyboard,false);
 }
-void robot_render(Mood m,Millis n){
+void robot_render(Mood m,Millis n,bool attention,Millis elapsed){
  bool working=m==Mood::Working, happy=m==Mood::Happy||m==Mood::Done,sleep=m==Mood::Sleep;
  int bob=int(std::sin(double(n)/800)*3);int drift=int(std::sin(double(n)/47000)*4);
- lv_obj_set_pos(root,82+drift,113+bob);
+ lv_obj_set_pos(root,82+drift,attention?113-int(std::abs(std::sin(double(elapsed)/150))*14):113+bob);
  int look=(n/4000)%4==1?5:((n/4000)%4==3?-5:0);
  if(m==Mood::Waiting)look=int(std::sin(double(n)/450)*7);
- bool blink=n%5200<130;int height=sleep||blink?4:(happy?10:27);
+ bool blink=!attention&&n%5200<130;int height=sleep||blink?4:(happy?10:27);
  lv_obj_set_pos(eye_l,29+look,happy?31:30+(27-height)/2);lv_obj_set_size(eye_l,23,height);
  lv_obj_set_pos(eye_r,96+look,happy?31:30+(27-height)/2);lv_obj_set_size(eye_r,23,height);
  lv_obj_set_style_transform_rotation(eye_l,m==Mood::Alert?140:(happy?-180:0),0);
@@ -41,9 +41,10 @@ void robot_render(Mood m,Millis n){
  uint32_t color=m==Mood::Alert?0xffbe8c:0xa5f5f1;
  lv_obj_set_style_bg_color(eye_l,lv_color_hex(color),0);lv_obj_set_style_bg_color(eye_r,lv_color_hex(color),0);
  lv_obj_set_size(mouth,happy?28:19,happy?10:5);lv_obj_set_x(mouth,happy?61:66);
- show(keyboard,working);lv_obj_set_y(arm_l,working?145:115);
+ show(keyboard,working&&!attention);lv_obj_set_y(arm_l,working?145:115);
  lv_obj_set_y(arm_r,happy?80:working?145:115);
  if(working){lv_obj_set_y(arm_l,145+(n/140%2)*5);lv_obj_set_y(arm_r,150-(n/140%2)*5);}
+ if(attention){lv_obj_set_y(arm_l,70+int(std::sin(double(elapsed)/90)*16));lv_obj_set_y(arm_r,70-int(std::sin(double(elapsed)/90)*16));}
  lv_obj_set_style_bg_color(antenna,lv_color_hex(m==Mood::Alert?0xffaa70:0xa8c9ff),0);
  lv_obj_set_style_bg_opa(shine,sleep?LV_OPA_30:LV_OPA_COVER,0);
 }

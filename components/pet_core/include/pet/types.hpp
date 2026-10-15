@@ -15,6 +15,7 @@ struct Snapshot {
  Screen screen=Screen::Pet; Mood mood=Mood::Idle;
  uint32_t remaining=1500, focus_minutes=25; bool timer_running=false, break_offered=false;
  bool asleep=false, quiet=false, dimmed=false, wifi=false, mqtt=false;
+ bool auto_dim=true,attention_active=false,controls_visible=true; Millis attention_elapsed=0;
  uint8_t brightness=65; std::vector<Notice> notices; std::string task_title,active_notice_id,preview_notice_id;
 };
 }
