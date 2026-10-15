@@ -1,0 +1,6 @@
+{
+  "PET_MQTT_URI": "mqtt://192.168.1.103:1883",
+  "PET_DEVICE_ID": "desk-pet",
+  "PET_MQTT_USER": "deskpet",
+  "PET_MQTT_PASSWORD": "CHANGE_ME"
+}

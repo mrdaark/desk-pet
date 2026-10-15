@@ -15,4 +15,4 @@ if [ -f tests/test_protocol.cpp ]; then
   g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Icomponents/pet_core/include -Icomponents/pet_protocol/include -Icomponents/pet_protocol/vendor tests/test_protocol.cpp components/pet_protocol/protocol.cpp .test-build/cJSON.o -o .test-build/test_protocol
   .test-build/test_protocol
 fi
-if [ -f tests/test_tools.py ]; then python3 -m unittest discover -s tests -p 'test_tools.py'; fi
+if [ -f tests/test_tools.py ]; then python3 -m unittest discover -s tests -p 'test_*.py'; fi
