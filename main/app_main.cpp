@@ -1,0 +1,78 @@
+#include "pet/board.hpp"
+#include "pet/button.hpp"
+#include "pet/model.hpp"
+#include "pet/network.hpp"
+#include "pet/ui.hpp"
+#include "lvgl.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/queue.h"
+#include "nvs_flash.h"
+#include "nvs.h"
+#include "esp_log.h"
+#include <new>
+#include <memory>
+#include <atomic>
+namespace {
+pet::Model model;pet::Button button;
+QueueHandle_t network_queue=nullptr;std::atomic<unsigned> dropped{0};
+nvs_handle_t settings=0;bool have_settings=false,dirty=false;pet::Millis save_after=0;
+void persist(){
+ if(!have_settings)return;
+ auto s=model.snapshot(pet::board_now());
+ ESP_ERROR_CHECK_WITHOUT_ABORT(nvs_set_u32(settings,"focus",s.focus_minutes));
+ ESP_ERROR_CHECK_WITHOUT_ABORT(nvs_set_u8(settings,"quiet",s.quiet));
+ ESP_ERROR_CHECK_WITHOUT_ABORT(nvs_set_u8(settings,"brightness",s.brightness));
+ ESP_ERROR_CHECK_WITHOUT_ABORT(nvs_commit(settings));dirty=false;
+}
+void action(const pet::UiAction&a){
+ using Type=pet::UiAction::Type;auto n=pet::board_now();auto before=model.snapshot(n);
+ if(before.asleep){model.touch(n);return;}
+ model.touch(n);
+ switch(a.type){
+ case Type::Touch:break;
+ case Type::Screen:model.set_screen(static_cast<pet::Screen>(a.value));break;
+ case Type::Focus:model.set_focus_minutes(a.value);break;
+ case Type::ToggleTimer:model.timer_toggle(n);break;
+ case Type::ResetTimer:model.timer_reset();break;
+ case Type::Ack:model.acknowledge();break;
+ case Type::Notice:model.cycle_notice(a.value);break;
+ case Type::Quiet:model.set_quiet(!before.quiet);break;
+ case Type::Sleep:model.set_sleep(true);break;
+ case Type::Brightness:model.set_brightness(before.brightness<65?65:before.brightness<100?100:25);break;
+ }
+ auto after=model.snapshot(n);
+ if(after.focus_minutes!=before.focus_minutes||after.brightness!=before.brightness||after.quiet!=before.quiet){dirty=true;save_after=n+500;}
+}
+void incoming(const pet::NetworkEvent&e){
+ auto* copy=new(std::nothrow) pet::NetworkEvent(e);
+ if(!copy){++dropped;return;}
+ if(xQueueSend(network_queue,&copy,0)!=pdTRUE){delete copy;++dropped;}
+}
+void frame(lv_timer_t*){
+ auto n=pet::board_now();pet::NetworkEvent* raw=nullptr;
+ for(unsigned i=0;i<8&&xQueueReceive(network_queue,&raw,0)==pdTRUE;i++){
+  std::unique_ptr<pet::NetworkEvent> e(raw);
+  switch(e->kind){
+   case pet::NetworkEvent::Kind::Notice:model.push_notice(std::move(e->notice),n);break;
+   case pet::NetworkEvent::Kind::Task:model.set_task(std::move(e->task));break;
+   case pet::NetworkEvent::Kind::Connection:model.set_connection(e->wifi,e->mqtt);break;
+  }
+ }
+ if(auto g=button.update(pet::board_button_pressed(),n))model.gesture(*g,n);
+ model.tick(n);auto s=model.snapshot(n);
+ pet::board_set_brightness(s.dimmed?uint8_t(8):s.brightness);pet::board_set_display_sleep(s.asleep);
+ ui_render(s,n);if(dirty&&n>=save_after)persist();
+ if(auto count=dropped.exchange(0))ESP_LOGW("pet.app","Dropped %u network events: queue/memory limit",count);
+}
+}
+extern "C" void app_main(){
+ esp_err_t nvs=nvs_flash_init();
+ if(nvs==ESP_ERR_NVS_NO_FREE_PAGES||nvs==ESP_ERR_NVS_NEW_VERSION_FOUND){ESP_ERROR_CHECK(nvs_flash_erase());nvs=nvs_flash_init();}
+ ESP_ERROR_CHECK(nvs);
+ have_settings=nvs_open("deskpet",NVS_READWRITE,&settings)==ESP_OK;
+ if(have_settings){uint32_t f=25;uint8_t q=0,b=65;nvs_get_u32(settings,"focus",&f);nvs_get_u8(settings,"quiet",&q);nvs_get_u8(settings,"brightness",&b);model.set_focus_minutes(f);model.set_quiet(q==1);model.set_brightness(b>=10&&b<=100?b:65);}
+ network_queue=xQueueCreate(16,sizeof(pet::NetworkEvent*));if(!network_queue){ESP_LOGE("pet.app","No event queue");return;}
+ if(!pet::board_init()){ESP_LOGE("pet.app","Board initialization failed");return;}
+ pet::board_ui_lock();pet::ui_init(action);lv_timer_create(frame,40,nullptr);pet::board_ui_unlock();
+ if(!pet::network_start(incoming))ESP_LOGW("pet.app","Network unavailable; offline pet remains active");
+}

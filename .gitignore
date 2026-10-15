@@ -1,0 +1,9 @@
+.worktrees/
+.superpowers/
+
+.test-build/
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+__pycache__/

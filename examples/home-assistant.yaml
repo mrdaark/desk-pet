@@ -1,0 +1,17 @@
+# Add as an automation through the YAML editor. Replace the entity_id.
+alias: Desk Pet - download finished
+triggers:
+  - trigger: state
+    entity_id: sensor.replace_with_your_download_state
+    to: "finished"
+actions:
+  - action: mqtt.publish
+    data:
+      topic: deskpet/desk-pet/event
+      qos: 1
+      retain: false
+      payload: >-
+        {{ {"id": "ha-" ~ now().strftime("%Y%m%d%H%M%S%f"),
+            "type": "done", "title": "Загрузка завершена",
+            "message": "Можно посмотреть результат", "ttl_seconds": 300} | tojson }}
+mode: queued

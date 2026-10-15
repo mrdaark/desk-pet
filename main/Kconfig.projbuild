@@ -1,0 +1,23 @@
+menu "Desk Pet"
+config PET_WIFI_SSID
+    string "Wi-Fi SSID (empty = offline)"
+    default ""
+config PET_WIFI_PASSWORD
+    string "Wi-Fi password"
+    default ""
+config PET_MQTT_URI
+    string "MQTT URI (mqtt://host:1883 or mqtts://host:8883; empty = disabled)"
+    default ""
+config PET_MQTT_USER
+    string "MQTT username"
+    default ""
+config PET_MQTT_PASSWORD
+    string "MQTT password"
+    default ""
+config PET_DEVICE_ID
+    string "Device ID (letters, digits, hyphen, underscore)"
+    default "desk-pet"
+config PET_SNTP_SERVER
+    string "SNTP server for MQTT TLS certificate time validation"
+    default "pool.ntp.org"
+endmenu
