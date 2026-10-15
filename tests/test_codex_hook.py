@@ -142,6 +142,27 @@ class CodexHookTests(unittest.TestCase):
         self.assertEqual(err.getvalue(), '')
         self.assertEqual(json.loads(out.getvalue()), {})
 
+    def test_trace_separates_hook_connect_and_delivery_without_message_or_credentials(self):
+        config = Path(self.tmp.name) / 'config.json'
+        config.write_text('{"PET_MQTT_URI":"mqtt://nas:1883","PET_MQTT_PASSWORD":"private-password"}')
+        trace = Path(self.tmp.name) / 'trace.jsonl'
+        with patch('mqtt_bus.Publisher', return_value=self.pub), patch.dict('os.environ'), \
+                contextlib.redirect_stdout(io.StringIO()):
+            code = self.module.main(['--config', str(config), '--state', str(self.state),
+                                     '--trace', str(trace)],
+                                    stdin=io.StringIO(json.dumps(self.event('Stop', last_assistant_message='private-answer'))))
+        self.assertEqual(code, 0)
+        raw = trace.read_text()
+        rows = [json.loads(line) for line in raw.splitlines()]
+        stages = [r['stage'] for r in rows]
+        for required in ('hook_received', 'dispatch_start', 'mqtt_connect_start',
+                         'mqtt_connect_finished', 'mqtt_publish_start', 'mqtt_published', 'hook_finished'):
+            self.assertIn(required, stages)
+        self.assertEqual([r['topic'] for r in rows if r['stage']=='mqtt_published'], ['task', 'event'])
+        self.assertTrue(all(r['elapsed_ms'] >= 0 for r in rows))
+        self.assertNotIn('private-password', raw)
+        self.assertNotIn('private-answer', raw)
+
     def test_config_is_explicit_and_does_not_need_shell_environment(self):
         config = Path(self.tmp.name) / 'config.json'
         config.write_text(json.dumps({'PET_MQTT_URI': 'mqtt://nas:1883',

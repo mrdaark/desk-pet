@@ -51,5 +51,18 @@ int main() {
   sleepy.touch(120002); assert(!sleepy.snapshot(120002).dimmed); assert(sleepy.snapshot(120002).mood==Mood::Done);
   Model focus; focus.set_focus_minutes(45); assert(focus.snapshot(0).remaining==2700); focus.set_focus_minutes(17); assert(focus.snapshot(0).remaining==2700);
   focus.set_task({"j",TaskState::Done,"Built",10}); assert(focus.snapshot(10).mood==Mood::Done);
+  Model preview;
+  preview.push_notice({"first",EventType::Alert,"Old question","Old text",10000,true},0);
+  preview.push_notice({"latest",EventType::Info,"Есть ответ","На связи. Всё работает.",10000,true},1);
+  assert(preview.snapshot(1).preview_notice_id=="latest");
+  preview.open_preview();auto opened=preview.snapshot(1);
+  assert(opened.screen==Screen::Notifications&&opened.active_notice_id=="latest");
+  preview.acknowledge();assert(preview.snapshot(2).preview_notice_id=="first");
+  preview.open_preview();preview.acknowledge();assert(preview.snapshot(3).preview_notice_id.empty());
+  preview.push_notice({"expiring",EventType::Info,"Expiring","Text",5,true},4);
+  preview.tick(5);assert(preview.snapshot(5).preview_notice_id.empty());
+  Model waking;assert(waking.snapshot(120001).dimmed);
+  waking.push_notice({"visible",EventType::Info,"Есть ответ","Preview",999999,true},120001);
+  assert(!waking.snapshot(120001).dimmed);
   std::cout<<"core: all timer/button/model scenarios passed\n";
 }

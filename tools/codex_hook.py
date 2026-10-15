@@ -100,14 +100,19 @@ def handle(event, publisher, state_path):
 
 class LazyPublisher:
     """Unrelated tool completions and duplicate events do not connect to MQTT."""
-    def __init__(self):
+    def __init__(self, trace=lambda *a, **kw: None):
         self.client = None
+        self.trace = trace
 
     def send(self, topic, data):
         if self.client is None:
             from mqtt_bus import Publisher
+            self.trace('mqtt_connect_start')
             self.client = Publisher()
+            self.trace('mqtt_connect_finished')
+        self.trace('mqtt_publish_start', topic=topic, id=data.get('id'))
         self.client.send(topic, data)
+        self.trace('mqtt_published', topic=topic, id=data.get('id'))
 
     def close(self):
         if self.client is not None:
@@ -116,11 +121,25 @@ class LazyPublisher:
 
 def main(argv=None, *, stdin=None, default_config=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--trace', type=Path, help='Append timing metadata to this JSONL file')
     parser.add_argument('--config', type=Path,
                         default=default_config or Path.home() / '.config/desk-pet/codex.json')
     parser.add_argument('--state', type=Path,
                         default=Path.home() / '.cache/desk-pet/codex.sqlite3')
     args = parser.parse_args(argv)
+    started = time.monotonic()
+    run_id = f'{os.getpid()}-{time.time_ns()}'
+    def trace(stage, **fields):
+        if args.trace is None:
+            return
+        try:
+            args.trace.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            row = dict(at=time.time(), elapsed_ms=round((time.monotonic()-started)*1000, 2),
+                       run_id=run_id, stage=stage, **fields)
+            with args.trace.open('a') as stream:
+                stream.write(json.dumps(row, ensure_ascii=True) + '\n')
+        except Exception:
+            pass
     publisher = None
     try:
         raw = (stdin or sys.stdin).read(1048577)
@@ -129,11 +148,15 @@ def main(argv=None, *, stdin=None, default_config=None):
         event = json.loads(raw)
         if not isinstance(event, dict):
             raise ValueError('Hook payload must be an object')
+        trace('hook_received', event=clean(event.get('hook_event_name'), 40),
+              tool=clean(event.get('tool_name'), 80))
         os.environ.update(load_config(args.config))
-        publisher = LazyPublisher()
+        publisher = LazyPublisher(trace)
+        trace('dispatch_start')
         handle(event, publisher, args.state)
     except Exception as exc:
         # Do not print payloads, broker credentials, or exception messages.
+        trace('hook_error', error=type(exc).__name__)
         print(f'desk-pet: hook unavailable ({type(exc).__name__})', file=sys.stderr)
     finally:
         if publisher:
@@ -141,6 +164,7 @@ def main(argv=None, *, stdin=None, default_config=None):
                 publisher.close()
             except Exception:
                 pass
+    trace('hook_finished')
     # Stop requires JSON; empty object preserves normal Codex behavior.
     print('{}')
     return 0

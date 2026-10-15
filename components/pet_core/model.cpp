@@ -10,6 +10,13 @@ const Notice* Model::selected_notice()const{
  for(const auto& a:notices_)if(a.unread)return &a;
  return notices_.empty()?nullptr:&notices_.back();
 }
+const Notice* Model::preview_notice()const{
+ for(auto it=notices_.rbegin();it!=notices_.rend();++it)if(it->unread)return &*it;
+ return nullptr;
+}
+void Model::open_preview(){
+ if(auto* a=preview_notice()){selected_id_=a->id;screen_=Screen::Notifications;}
+}
 void Model::set_screen(Screen s){
  if(s==Screen::Notifications&&screen_!=s){selected_id_.clear();if(auto* a=selected_notice())selected_id_=a->id;}
  screen_=s;
@@ -44,7 +51,7 @@ bool Model::push_notice(Notice a,Millis n){
   notices_.erase(it);
  }
  seen_.push_back(a.id);if(seen_.size()>64)seen_.pop_front();notices_.push_back(std::move(a));
- if(!quiet_)asleep_=false;
+ if(!quiet_){asleep_=false;activity_=n;}
  return true;
 }
 void Model::set_task(ExternalTask t){
@@ -60,6 +67,7 @@ Snapshot Model::snapshot(Millis n)const{
  Snapshot s;s.screen=screen_;s.focus_minutes=focus_;s.timer_running=timer_.running();s.break_offered=break_;s.remaining=timer_.active()?timer_.remaining_seconds(n):(break_?300:focus_*60);
  s.asleep=asleep_;s.quiet=quiet_;s.dimmed=n-activity_>=120000;s.brightness=brightness_;s.wifi=wifi_;s.mqtt=mqtt_;s.notices=notices_;s.task_title=task_.title;
  if(auto* a=selected_notice())s.active_notice_id=a->id;
+ if(auto* a=preview_notice())s.preview_notice_id=a->id;
  if(asleep_)s.mood=Mood::Sleep;
  else if(std::any_of(notices_.begin(),notices_.end(),[](const Notice&a){return a.unread&&a.type==EventType::Alert;}))s.mood=Mood::Alert;
  else if(std::any_of(notices_.begin(),notices_.end(),[](const Notice&a){return a.unread&&a.type==EventType::Done;}))s.mood=Mood::Done;

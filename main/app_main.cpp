@@ -30,6 +30,7 @@ void action(const pet::UiAction&a){
  model.touch(n);
  switch(a.type){
  case Type::Touch:break;
+ case Type::Preview:model.open_preview();break;
  case Type::Screen:model.set_screen(static_cast<pet::Screen>(a.value));break;
  case Type::Focus:model.set_focus_minutes(a.value);break;
  case Type::ToggleTimer:model.timer_toggle(n);break;
@@ -54,7 +55,7 @@ void frame(lv_timer_t*){
  for(unsigned i=0;i<8&&xQueueReceive(network_queue,&raw,0)==pdTRUE;i++){
   std::unique_ptr<pet::NetworkEvent> e(raw);
   switch(e->kind){
-   case pet::NetworkEvent::Kind::Notice:model.push_notice(std::move(e->notice),n);break;
+   case pet::NetworkEvent::Kind::Notice:ESP_LOGI("pet.app","Notice received: id=%s",e->notice.id.c_str());model.push_notice(std::move(e->notice),n);break;
    case pet::NetworkEvent::Kind::Task:model.set_task(std::move(e->task));break;
    case pet::NetworkEvent::Kind::Connection:model.set_connection(e->wifi,e->mqtt);break;
   }
