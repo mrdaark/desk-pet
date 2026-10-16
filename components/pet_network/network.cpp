@@ -4,6 +4,7 @@
 #include "esp_wifi.h"
 #include "esp_event.h"
 #include "esp_netif.h"
+#include "esp_netif_ip_addr.h"
 #include "esp_timer.h"
 #include "esp_log.h"
 #include "mqtt_client.h"
@@ -31,14 +32,14 @@ MessageAssembler assembler;
 Millis now(){return esp_timer_get_time()/1000;}
 void status(){NetworkEvent e;e.wifi=wifi.load();e.mqtt=mqtt.load();emit(e);}
 void retry(void*){ESP_ERROR_CHECK_WITHOUT_ABORT(esp_wifi_connect());}
-void wifi_event(void*,esp_event_base_t base,int32_t id,void*){
+void wifi_event(void*,esp_event_base_t base,int32_t id,void* data){
  if(base==WIFI_EVENT&&id==WIFI_EVENT_STA_START)esp_wifi_connect();
  if(base==WIFI_EVENT&&id==WIFI_EVENT_STA_DISCONNECTED){
   wifi=false;xEventGroupClearBits(connection,1);status();
   esp_timer_stop(retry_timer);esp_timer_start_once(retry_timer,uint64_t(retry_seconds)*1000000);
   retry_seconds=std::min(retry_seconds*2,60U);
  }
- if(base==IP_EVENT&&id==IP_EVENT_STA_GOT_IP){wifi=true;retry_seconds=1;esp_timer_stop(retry_timer);xEventGroupSetBits(connection,1);status();}
+ if(base==IP_EVENT&&id==IP_EVENT_STA_GOT_IP){auto* event=static_cast<ip_event_got_ip_t*>(data);ESP_LOGI(tag,"IP address: " IPSTR,IP2STR(&event->ip_info.ip));wifi=true;retry_seconds=1;esp_timer_stop(retry_timer);xEventGroupSetBits(connection,1);status();}
 }
 void mqtt_event(void*,esp_event_base_t,int32_t id,void* data){
  auto* e=static_cast<esp_mqtt_event_handle_t>(data);

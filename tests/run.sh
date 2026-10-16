@@ -23,4 +23,12 @@ g++ -std=c++17 -Wall -Wextra -Werror -pedantic -DPET_TEST_IMP -Itests/character_
 .test-build/test_character_imp
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Icomponents/pet_ui/include tests/test_display_text.cpp -o .test-build/test_display_text
 .test-build/test_display_text
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Itests/ota_stubs -Icomponents/pet_ota/include tests/test_ota.cpp components/pet_ota/ota.cpp -o .test-build/test_ota
+.test-build/test_ota
+for ota_token in '""' '"short"'; do
+  g++ -std=c++17 -Wall -Wextra -Werror -pedantic -DCONFIG_PET_OTA_TOKEN="$ota_token" -Itests/ota_stubs -Icomponents/pet_ota/include tests/test_ota.cpp components/pet_ota/ota.cpp -o .test-build/test_ota_token
+  .test-build/test_ota_token
+done
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -DCONFIG_PET_OTA_ENABLE=0 -Itests/ota_stubs -Icomponents/pet_ota/include tests/test_ota.cpp components/pet_ota/ota.cpp -o .test-build/test_ota_disabled
+.test-build/test_ota_disabled
 if [ -f tests/test_tools.py ]; then python3 -m unittest discover -s tests -p 'test_*.py'; fi

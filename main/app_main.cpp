@@ -1,5 +1,7 @@
 #include "pet/board.hpp"
 #include "pet/power.hpp"
+#include "pet/ota.hpp"
+#include "sdkconfig.h"
 #include "pet/button.hpp"
 #include "pet/model.hpp"
 #include "pet/network.hpp"
@@ -15,6 +17,7 @@
 #include <atomic>
 namespace {
 pet::Model model;pet::Button button,boot_button,power_button(3000);
+std::atomic<bool> startup_ready{false};unsigned healthy_frames=0;bool startup_confirmed=false,startup_timeout_handled=false;
 QueueHandle_t network_queue=nullptr;std::atomic<unsigned> dropped{0};
 nvs_handle_t settings=0;bool have_settings=false,dirty=false;pet::Millis save_after=0;
 void persist(){
@@ -81,17 +84,29 @@ void frame(lv_timer_t*){
  model.tick(n);auto s=model.snapshot(n);
  pet::board_set_brightness(s.dimmed?uint8_t(8):s.brightness);pet::board_set_display_sleep(s.asleep);
  ui_render(s,n);if(dirty&&n>=save_after)persist();
+ if(!startup_confirmed){
+  if(startup_ready.load()&&(!CONFIG_PET_WIFI_SSID[0]||s.wifi)){
+   if(++healthy_frames>=25){
+    startup_confirmed=pet::ota_confirm_running();healthy_frames=0;
+    if(!startup_confirmed)ESP_LOGE("pet.app","Unable to confirm OTA startup");
+   }
+  }else healthy_frames=0;
+  if(!startup_confirmed&&!startup_timeout_handled&&n>=60000){startup_timeout_handled=true;pet::ota_boot_failed();}
+ }
  if(auto count=dropped.exchange(0))ESP_LOGW("pet.app","Dropped %u network events: queue/memory limit",count);
 }
 }
 extern "C" void app_main(){
  esp_err_t nvs=nvs_flash_init();
  if(nvs==ESP_ERR_NVS_NO_FREE_PAGES||nvs==ESP_ERR_NVS_NEW_VERSION_FOUND){ESP_ERROR_CHECK(nvs_flash_erase());nvs=nvs_flash_init();}
+ if(nvs!=ESP_OK)pet::ota_boot_failed();
  ESP_ERROR_CHECK(nvs);
  have_settings=nvs_open("deskpet",NVS_READWRITE,&settings)==ESP_OK;
  if(have_settings){uint32_t f=25;uint8_t q=0,b=65,d=1;nvs_get_u32(settings,"focus",&f);nvs_get_u8(settings,"quiet",&q);nvs_get_u8(settings,"brightness",&b);nvs_get_u8(settings,"auto_dim",&d);model.set_auto_dim(d!=0);model.set_focus_minutes(f);model.set_quiet(q==1);model.set_brightness(b>=10&&b<=100?b:65);}
- network_queue=xQueueCreate(16,sizeof(pet::NetworkEvent*));if(!network_queue){ESP_LOGE("pet.app","No event queue");return;}
- if(!pet::board_init()){ESP_LOGE("pet.app","Board initialization failed");return;}
+ network_queue=xQueueCreate(16,sizeof(pet::NetworkEvent*));if(!network_queue){ESP_LOGE("pet.app","No event queue");pet::ota_boot_failed();return;}
+ if(!pet::board_init()){ESP_LOGE("pet.app","Board initialization failed");pet::ota_boot_failed();return;}
  pet::board_ui_lock();pet::ui_init(action);lv_timer_create(frame,40,nullptr);pet::board_ui_unlock();
- if(!pet::network_start(incoming))ESP_LOGW("pet.app","Network unavailable; offline pet remains active");
+ if(!pet::network_start(incoming)){ESP_LOGW("pet.app","Network unavailable; offline pet remains active");pet::ota_boot_failed();return;}
+ if(CONFIG_PET_WIFI_SSID[0]&&!pet::ota_start()){ESP_LOGE("pet.app","OTA server startup failed");pet::ota_boot_failed();return;}
+ startup_ready=true;
 }
