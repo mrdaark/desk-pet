@@ -7,7 +7,9 @@ struct httpd_req_t {size_t content_len=0;std::string auth,body,status,response;s
 using httpd_handle_t=void*;
 struct httpd_uri_t {const char* uri;int method;esp_err_t(*handler)(httpd_req_t*);void* user_ctx;};
 struct httpd_config_t {unsigned server_port,stack_size,max_open_sockets,recv_wait_timeout,send_wait_timeout;bool lru_purge_enable;};
-inline httpd_config_t HTTPD_DEFAULT_CONFIG(){return {};}
+// Like ESP-IDF, this macro expands to a heterogeneous braced initializer.
+// A typed-return helper incorrectly lets `auto config = ...` compile in tests.
+#define HTTPD_DEFAULT_CONFIG() {80U, 4096U, 7U, 5U, 5U, false}
 esp_err_t httpd_start(httpd_handle_t*,const httpd_config_t*);
 esp_err_t httpd_stop(httpd_handle_t);
 esp_err_t httpd_register_uri_handler(httpd_handle_t,const httpd_uri_t*);

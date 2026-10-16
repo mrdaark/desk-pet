@@ -105,7 +105,7 @@ bool ota_start(){
  if(token.size()<32||token.size()>128||token.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")!=std::string::npos){ESP_LOGE("pet.ota","OTA token must be 32..128 URL-safe characters");return false;}
  esp_timer_create_args_t args={};args.callback=[](void*){esp_restart();};args.name="ota_restart";
  if(esp_timer_create(&args,&restart_timer)!=ESP_OK)return false;
- auto config=HTTPD_DEFAULT_CONFIG();config.server_port=80;config.stack_size=8192;
+ httpd_config_t config=HTTPD_DEFAULT_CONFIG();config.server_port=80;config.stack_size=8192;
  config.max_open_sockets=2;config.lru_purge_enable=true;config.recv_wait_timeout=3;config.send_wait_timeout=3;
  if(httpd_start(&server,&config)!=ESP_OK){server=nullptr;esp_timer_delete(restart_timer);restart_timer=nullptr;return false;}
  httpd_uri_t uri={};uri.uri="/ota";uri.method=HTTP_POST;uri.handler=upload;
