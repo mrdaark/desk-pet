@@ -25,4 +25,16 @@ bool power_off(){
  // REG10 bit0 requests PMU soft power-off, not ESP32 deep sleep.
  return read(0x10,value)&&write(0x10,uint8_t(value|1));
 }
+bool power_read_battery(BatteryStatus& out){
+ out={};uint8_t status=0;
+ // REG00 bit3 reports actual battery presence, including with USB attached.
+ if(!read(0x00,status))return false;
+ if((status&8)==0)return true;
+ out.present=true;
+ uint8_t direction=0,gauge=0,percent=0;
+ if(read(0x01,direction))out.charging=((direction>>5)&3)==1;
+ // Do not display a plausible-looking percentage if the gauge is disabled.
+ if(read(0x18,gauge)&&(gauge&8)&&read(0xa4,percent)&&percent<=100)out.percent=percent;
+ return true;
+}
 }

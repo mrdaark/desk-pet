@@ -18,6 +18,7 @@
 namespace {
 pet::Model model;pet::Button button,boot_button,power_button(3000);
 std::atomic<bool> startup_ready{false};unsigned healthy_frames=0;bool startup_confirmed=false,startup_timeout_handled=false;
+pet::BatteryStatus battery;pet::Millis battery_polled_at=0;bool battery_polled=false;
 QueueHandle_t network_queue=nullptr;std::atomic<unsigned> dropped{0};
 nvs_handle_t settings=0;bool have_settings=false,dirty=false;pet::Millis save_after=0;
 void persist(){
@@ -82,6 +83,11 @@ void frame(lv_timer_t*){
   }
  }
  model.tick(n);auto s=model.snapshot(n);
+ if(!battery_polled||n-battery_polled_at>=5000){
+  battery_polled=true;battery_polled_at=n;
+  if(!pet::power_read_battery(battery))battery={};
+ }
+ s.battery=battery;
  pet::board_set_brightness(s.dimmed?uint8_t(8):s.brightness);pet::board_set_display_sleep(s.asleep);
  ui_render(s,n);if(dirty&&n>=save_after)persist();
  if(!startup_confirmed){

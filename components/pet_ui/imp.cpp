@@ -1,4 +1,5 @@
 #include "pet/robot.hpp"
+#include "pet/character_layout.hpp"
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -11,6 +12,7 @@ lv_obj_t *root=nullptr,*image=nullptr;
 std::array<lv_image_dsc_t,32> frames{};
 unsigned active_sequence=8;Millis sequence_started=0;
 unsigned previous=32;
+unsigned applied_scale=0;
 unsigned pose(Mood mood){
  switch(mood){
  case Mood::Working:return 1;
@@ -24,7 +26,7 @@ unsigned pose(Mood mood){
 }
 }
 void robot_init(lv_obj_t* parent){
- root=parent;previous=32;active_sequence=8;sequence_started=0;
+ root=parent;previous=32;active_sequence=8;sequence_started=0;applied_scale=512;
  for(size_t i=0;i<frames.size();i++){
   auto& f=frames[i];f={};
   f.header.magic=LV_IMAGE_HEADER_MAGIC;f.header.cf=LV_COLOR_FORMAT_ARGB8888;
@@ -36,7 +38,10 @@ void robot_init(lv_obj_t* parent){
  lv_image_set_pivot(image,0,0);lv_image_set_scale(image,512);lv_image_set_antialias(image,false);
  lv_image_set_src(image,&frames[0]);
 }
-void robot_render(Mood mood,Millis now,bool attention,Millis elapsed){
+void robot_render(Mood mood,Millis now,bool attention,Millis elapsed,bool expanded){
+ auto layout=character_layout(expanded);
+ unsigned scale=expanded?768:512;
+ if(applied_scale!=scale){applied_scale=scale;lv_image_set_scale(image,scale);lv_obj_set_size(root,layout.width,layout.height);}
  // Alerts and completion keep their own animation during notification attention.
  bool greeting=attention&&mood!=Mood::Alert&&mood!=Mood::Done;
  unsigned sequence=greeting?7:pose(mood);
@@ -56,9 +61,9 @@ void robot_render(Mood mood,Millis now,bool attention,Millis elapsed){
  int bob=mood==Mood::Sleep?0:int(std::sin(double(now)/800)*3);
  int drift=int(std::sin(double(now)/47000)*4);
  int jump=attention?int(std::abs(std::sin(double(elapsed)/150))*14):0;
- lv_obj_set_pos(root,82+drift,attention?113-jump:113+bob);
+ lv_obj_set_pos(root,layout.x+drift,attention?layout.y-jump:layout.y+bob);
  int typing=mood==Mood::Working&&!attention?int((now/160)%2):0;
  int wave=greeting?int(std::sin(double(elapsed)/90)*2):0;
- lv_obj_set_pos(image,78+wave,8+typing);
+ lv_obj_set_pos(image,(expanded?97:78)+wave,8+typing);
 }
 }

@@ -1,8 +1,10 @@
 #include "pet/robot.hpp"
+#include "pet/character_layout.hpp"
 #include <cmath>
 namespace pet {
 namespace {
 lv_obj_t *root,*body,*eye_l,*eye_r,*mouth,*arm_l,*arm_r,*keyboard,*antenna,*shine;
+int applied_scale=0;
 lv_obj_t* shape(lv_obj_t* p,int x,int y,int w,int h,uint32_t color,int radius){
  auto* o=lv_obj_create(p);lv_obj_remove_style_all(o);lv_obj_set_pos(o,x,y);lv_obj_set_size(o,w,h);
  lv_obj_set_style_bg_color(o,lv_color_hex(color),0);lv_obj_set_style_bg_opa(o,LV_OPA_COVER,0);lv_obj_set_style_radius(o,radius,0);
@@ -11,7 +13,9 @@ lv_obj_t* shape(lv_obj_t* p,int x,int y,int w,int h,uint32_t color,int radius){
 void show(lv_obj_t* o,bool visible){if(visible)lv_obj_remove_flag(o,LV_OBJ_FLAG_HIDDEN);else lv_obj_add_flag(o,LV_OBJ_FLAG_HIDDEN);}
 }
 void robot_init(lv_obj_t* p){
- root=p;shape(p,78,224,160,12,0x12182b,20);
+ root=p;applied_scale=0;
+ lv_obj_set_style_transform_pivot_x(root,0,0);lv_obj_set_style_transform_pivot_y(root,0,0);
+ shape(p,78,224,160,12,0x12182b,20);
  shape(p,106,195,35,30,0x485cbb,12);shape(p,175,195,35,30,0x485cbb,12);
  arm_l=shape(p,40,115,32,65,0x738bf1,16);arm_r=shape(p,244,115,32,65,0x738bf1,16);
  shape(p,150,23,14,30,0x6275c9,6);antenna=shape(p,141,9,32,25,0xa8c9ff,16);
@@ -27,10 +31,15 @@ void robot_init(lv_obj_t* p){
  for(int i=0;i<8;i++)shape(keyboard,11+i*19,11,12,5,0x849cc4,2);
  show(keyboard,false);
 }
-void robot_render(Mood m,Millis n,bool attention,Millis elapsed){
+void robot_render(Mood m,Millis n,bool attention,Millis elapsed,bool expanded){
+ auto layout=character_layout(expanded);
+ if(applied_scale!=layout.scale){
+  applied_scale=layout.scale;
+  lv_obj_set_style_transform_scale_x(root,applied_scale,0);lv_obj_set_style_transform_scale_y(root,applied_scale,0);
+ }
  bool working=m==Mood::Working, happy=m==Mood::Happy||m==Mood::Done,sleep=m==Mood::Sleep;
  int bob=int(std::sin(double(n)/800)*3);int drift=int(std::sin(double(n)/47000)*4);
- lv_obj_set_pos(root,82+drift,attention?113-int(std::abs(std::sin(double(elapsed)/150))*14):113+bob);
+ lv_obj_set_pos(root,layout.x+drift,attention?layout.y-int(std::abs(std::sin(double(elapsed)/150))*14):layout.y+bob);
  int look=(n/4000)%4==1?5:((n/4000)%4==3?-5:0);
  if(m==Mood::Waiting)look=int(std::sin(double(n)/450)*7);
  bool blink=!attention&&n%5200<130;int height=sleep||blink?4:(happy?10:27);

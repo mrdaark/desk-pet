@@ -59,5 +59,25 @@ int main(){
   assert(root.x>=75&&root.x<=90&&root.y>=99&&root.y<=116);
   assert(root.y+root.h<355); // Preview begins at screen y=355.
  }
+ // Hidden controls leave a larger, proportional stage with clear status/text bands.
+ for(auto mood:moods)for(unsigned t=0;t<4000;t+=40){
+  pet::robot_render(mood,t,true,t,true);
+  assert(root.x>=19&&root.x<=27&&root.y>=44&&root.y<=61);
+#ifdef PET_TEST_IMP
+  assert(image->scale==768&&root.w==434&&root.h==327);
+  assert(root.y+root.h<400);
+  assert(image->x>=95&&image->x<=99);
+#else
+  assert(root.scale_x==352&&root.scale_y==352);
+  assert(root.y+root.h*352/256<400);
+#endif
+ }
+ pet::robot_render(pet::Mood::Idle,5000,false,0,false);
+ assert(root.x>=78&&root.x<=86&&root.y>=110&&root.y<=116);
+#ifdef PET_TEST_IMP
+ assert(image->scale==512&&root.w==316&&root.h==238);
+#else
+ assert(root.scale_x==256&&root.scale_y==256);
+#endif
  std::cout<<"character: renderer states and attention bounds passed\n";
 }

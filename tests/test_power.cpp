@@ -16,6 +16,17 @@ int main(){
  assert(pet::power_init());
  assert(regs[0x22]==0xa6); // Enable button off; select power-off, retain protection bits.
  assert(regs[0x27]==0xb7); // Six seconds; preserve startup and IRQ timing.
+ pet::BatteryStatus battery;
+ assert(pet::power_read_battery(battery)&&!battery.present);
+ regs[0]=8;regs[1]=0x20;regs[0x18]=8;regs[0xa4]=73;
+ assert(pet::power_read_battery(battery)&&battery.present&&battery.percent==73&&battery.charging);
+ regs[1]=0x40;regs[0xa4]=0;
+ assert(pet::power_read_battery(battery)&&battery.percent==0&&!battery.charging);
+ regs[0xa4]=255;assert(pet::power_read_battery(battery)&&battery.percent==-1);
+ regs[0x18]=0;regs[0xa4]=50;
+ assert(pet::power_read_battery(battery)&&battery.present&&battery.percent==-1);
+ regs[0]=0;assert(pet::power_read_battery(battery)&&!battery.present&&battery.percent==-1);
+ fail=true;assert(!pet::power_read_battery(battery));fail=false;
  regs[0x10]=0x58;assert(pet::power_off());assert(regs[0x10]==0x59);
  fail=true;assert(!pet::power_off());assert(!pet::power_init());
  fail=false;assert(!pet::power_off()); // Failed init must not leave a live handle.
