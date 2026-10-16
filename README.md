@@ -130,6 +130,30 @@ mosquitto_pub -h 192.168.1.10 -t deskpet/desk-pet/event -q 1 \
 
 Для TLS используй `mqtts://broker.example.com:8883`. Проверка имени/цепочки сертификата включена, используется системный bundle Espressif; перед подключением устройство синхронизирует время через настроенный SNTP. Самоподписанный CA в прошивке этой версии не настраивается. Plain MQTT — явный выбор для локального брокера. В прошивке нет обработки удалённых shell-команд.
 
+## Выбор персонажа при сборке
+
+В `idf.py menuconfig` открой **Desk Pet → Character**:
+
+- **Blue robot (default)** — существующий синий робот, выбран по умолчанию.
+- **Pixel imp (red devil with trident)** — пиксельный чертёнок с трезубцем, хвостом и кроссовками; восемь поз для состояний, движение и реакция на сообщения.
+
+Сохрани конфигурацию и выполни обычную сборку `idf.py build merge-bin`.
+В Docker, из корня проекта:
+
+```bash
+sudo docker run --rm -it -v "$PWD:/project" -w /project \
+  espressif/idf:v5.5.5 idf.py menuconfig
+sudo docker run --rm -it -v "$PWD:/project" -w /project \
+  espressif/idf:v5.5.5 idf.py build merge-bin
+```
+
+Прошей `build/merged-binary.bin` по адресу `0x0`. Менять `set-target` и заново
+вводить Wi-Fi/MQTT не нужно. Выбор хранится в `sdkconfig`; переключение на самом
+устройстве не добавлено. В прошивку включается только выбранный renderer;
+266 240 байт спрайтов чертёнка не занимают flash в варианте с роботом.
+
+[Спрайты, формат и происхождение](components/pet_ui/assets/README.md).
+
 ## Команды на компьютере
 
 ```bash

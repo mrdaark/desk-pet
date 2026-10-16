@@ -1,4 +1,15 @@
 menu "Desk Pet"
+choice PET_CHARACTER
+    prompt "Character"
+    default PET_CHARACTER_ROBOT
+    help
+        Select the character compiled into the firmware. Both variants use
+        the same notifications, timer, touch controls and attention animation.
+config PET_CHARACTER_ROBOT
+    bool "Blue robot (default)"
+config PET_CHARACTER_IMP
+    bool "Pixel imp (red devil with trident)"
+endchoice
 config PET_ORIENTATION_OFFSET
     int "Auto-rotation mounting offset (quarter turns clockwise, 0..3)"
     range 0 3

@@ -15,4 +15,8 @@ if [ -f tests/test_protocol.cpp ]; then
   g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Icomponents/pet_core/include -Icomponents/pet_protocol/include -Icomponents/pet_protocol/vendor tests/test_protocol.cpp components/pet_protocol/protocol.cpp .test-build/cJSON.o -o .test-build/test_protocol
   .test-build/test_protocol
 fi
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Itests/character_stubs -Icomponents/pet_core/include -Icomponents/pet_ui/include tests/test_character.cpp components/pet_ui/robot.cpp -o .test-build/test_character_robot
+.test-build/test_character_robot
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -DPET_TEST_IMP -Itests/character_stubs -Icomponents/pet_core/include -Icomponents/pet_ui/include tests/test_character.cpp components/pet_ui/imp.cpp -o .test-build/test_character_imp
+.test-build/test_character_imp
 if [ -f tests/test_tools.py ]; then python3 -m unittest discover -s tests -p 'test_*.py'; fi
