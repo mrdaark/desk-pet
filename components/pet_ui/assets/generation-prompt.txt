@@ -13,3 +13,20 @@ Animation phase2: idle eyes fully CLOSED into curved black pixel eyelids for one
 
 Phase3:
 Animation phase3: idle eyes reopening halfway, tail tip8px right, mouth smile unchanged; typing both hands near keyboard with left fingers pressing down12px and right palm flat, eye gaze remains down; waiting eyes centered, hand taps cheek12px higher, eyebrows relaxed; celebrating raised fist halfway back toward original pose, smile opens slightly; happy eyes reopening halfway and mouth returns toward original smile, tail tip8px right; alert eyes centered, free hand halfway back toward hip; sleeping chest expands4px and head lifts3px, closed eyes fixed; waving palm returns halfway toward initial upright palm, elbow unchanged, tail tip8px right. Never move feet/laptop/trident base.
+
+
+WAITING / ALERT REPAIR — built-in imagegen, 2026-10-16
+Reference: existing 4×8 imp-atlas.png. Generate four frightened alert frames in
+row six: raised eyebrows, wide eyes, small pupils, open worried gasp, tense hands,
+no smile or wave. Orange/yellow/red pixel flames around shoes/sides flicker left,
+rise, right, settle. Same red imp, ivory horns, sneakers, golden trident.
+Transparent alpha, no text/grid/background, keep full character within each cell.
+Only the four alert cells were retained from the resulting edited atlas.
+
+Waiting repair: use thoughtful row-three imp as reference; generate a four-cell
+horizontal strip of hand-on-chin waiting poses, glance left/center/right and tap
+chin. Same character and scale, full-body/trident/tail fully within each cell;
+wide empty transparent gutters, no isolated red pixels, punctuation or marks.
+Generated cells cropped to visible alpha bounds and fitted to transparent 80×104
+cells (waiting max70×88, alert max72×92, baseline100) with nearest-neighbour
+scaling. All other six rows retained unchanged from the checked-in source.

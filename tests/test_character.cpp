@@ -37,6 +37,14 @@ int main(){
  assert(image->source->data==imp_test_data+29*80*104*4);
  pet::robot_render(pet::Mood::Idle,1001,false,0);
  assert(image->source->data==imp_test_data);
+ // Urgent notices must keep their frightened alert pose even during attention.
+ pet::robot_render(pet::Mood::Alert,6000,true,0);
+ for(unsigned phase=0;phase<4;phase++){
+  pet::robot_render(pet::Mood::Alert,6000+phase*180,true,phase*180);
+  assert(image->source->data==imp_test_data+(20+phase)*80*104*4);
+ }
+ pet::robot_render(pet::Mood::Alert,6720,false,0);
+ assert(image->source->data==imp_test_data+20*80*104*4);
 #endif
  for(auto mood:moods)for(unsigned t=0;t<4000;t+=40){
   pet::robot_render(mood,t,true,t);

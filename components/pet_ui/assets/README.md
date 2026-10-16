@@ -22,6 +22,8 @@ with four animation phases from left to right:
 
 Changing states restarts that state's sequence. Attention uses elapsed time
 from the notification and returns to the current normal state afterwards.
+Urgent alerts keep their frightened/fire sequence during attention instead of
+switching to the friendly wave; their sequence continues when attention ends.
 Pose changes and local hand/eye/tail animation are baked into the frames;
 whole-character bobbing/jumping still runs as an additional layer.
 
@@ -49,3 +51,10 @@ python3 tools/convert_imp_atlas.py \
 The converter also accepts a base 4×2 atlas plus three `--animation-frame`
 4×2 variants and packs them into the final state-by-phase layout. This is
 mechanical asset packaging; it does not synthesize animation poses.
+
+The waiting and alert rows were replaced on 2026-10-16 using built-in imagegen.
+Waiting has clear gutters (the original phase 2 had an isolated red edge fragment).
+Alert has frightened eyes, an open worried mouth and four flickering flame phases.
+The remaining six rows are byte-for-byte unchanged. Generated cells were cropped
+to their visible bounds and fitted inside transparent 80×104 cells with nearest
+neighbour scaling; the binary and review GIF were repackaged from the atlas.

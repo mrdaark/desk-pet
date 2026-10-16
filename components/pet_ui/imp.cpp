@@ -37,9 +37,11 @@ void robot_init(lv_obj_t* parent){
  lv_image_set_src(image,&frames[0]);
 }
 void robot_render(Mood mood,Millis now,bool attention,Millis elapsed){
- unsigned sequence=attention?7:pose(mood);
+ // An urgent alert must not be replaced by the friendly notification wave.
+ bool greeting=attention&&mood!=Mood::Alert;
+ unsigned sequence=greeting?7:pose(mood);
  if(sequence!=active_sequence){active_sequence=sequence;sequence_started=now;}
- Millis clock=attention?elapsed:(now>=sequence_started?now-sequence_started:0);
+ Millis clock=greeting?elapsed:(now>=sequence_started?now-sequence_started:0);
  unsigned phase=0;
  if(sequence==0){
   // Rest with open eyes, then half-closed -> blink -> reopening.
@@ -56,7 +58,7 @@ void robot_render(Mood mood,Millis now,bool attention,Millis elapsed){
  int jump=attention?int(std::abs(std::sin(double(elapsed)/150))*14):0;
  lv_obj_set_pos(root,82+drift,attention?113-jump:113+bob);
  int typing=mood==Mood::Working&&!attention?int((now/160)%2):0;
- int wave=attention?int(std::sin(double(elapsed)/90)*2):0;
+ int wave=greeting?int(std::sin(double(elapsed)/90)*2):0;
  lv_obj_set_pos(image,78+wave,8+typing);
 }
 }
