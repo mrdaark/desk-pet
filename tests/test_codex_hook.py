@@ -38,8 +38,8 @@ class CodexHookTests(unittest.TestCase):
         return dict(dict(hook_event_name=name, session_id='session-1', turn_id='turn-1',
                          cwd='/Users/test/my-project'), **extra)
 
-    def handle(self, event, pub=None):
-        return self.module.handle(event, pub or self.pub, self.state)
+    def handle(self, event, pub=None, **options):
+        return self.module.handle(event, pub or self.pub, self.state, **options)
 
     def test_working_waiting_resume_and_response(self):
         self.handle(self.event('UserPromptSubmit'))
@@ -57,9 +57,17 @@ class CodexHookTests(unittest.TestCase):
         self.assertIn('Есть ответ', self.pub.messages[-1][1]['title'])
         self.assertIn('my-project', self.pub.messages[-1][1]['title'])
 
+    def test_permission_hook_alone_does_not_claim_user_is_waiting(self):
+        for mode in ('default', 'acceptEdits', 'bypassPermissions'):
+            self.handle(self.event('PermissionRequest', tool_name='Bash',
+                                   permission_mode=mode))
+        self.assertEqual(self.pub.messages, [])
+        self.handle(self.event('PostToolUse', tool_name='Bash'))
+        self.assertEqual(self.pub.messages, [])
+
     def test_permission_notice_never_decides_approval(self):
         result = self.handle(self.event('PermissionRequest', tool_name='Bash',
-                                       tool_input={'description': 'Запустить тесты'}))
+                                       tool_input={'description': 'Запустить тесты'}), permission_notices=True)
         self.assertIsNone(result)
         self.assertEqual(self.pub.messages[-1][1]['type'], 'alert')
         self.assertIn('Запустить тесты', self.pub.messages[-1][1]['message'])
@@ -67,7 +75,7 @@ class CodexHookTests(unittest.TestCase):
     def test_approved_tool_returns_to_working_without_observing_unrelated_tools(self):
         self.handle(self.event('PostToolUse', tool_name='Bash'))
         self.assertEqual(self.pub.messages, [])
-        self.handle(self.event('PermissionRequest', tool_name='Bash'))
+        self.handle(self.event('PermissionRequest', tool_name='Bash'), permission_notices=True)
         count = len(self.pub.messages)
         self.handle(self.event('PostToolUse', tool_name='apply_patch'))
         self.assertEqual(len(self.pub.messages), count)

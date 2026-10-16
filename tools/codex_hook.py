@@ -33,9 +33,12 @@ def load_config(path):
     return values
 
 
-def handle(event, publisher, state_path):
+def handle(event, publisher, state_path, *, permission_notices=False):
     name = event.get('hook_event_name')
     tool = event.get('tool_name')
+    # This hook precedes the final decision; it is not proof of a visible prompt.
+    if name == 'PermissionRequest' and not permission_notices:
+        return
     question = tool in QUESTION_TOOLS
     if name == 'PreToolUse' and not question:
         return
@@ -121,6 +124,8 @@ class LazyPublisher:
 
 def main(argv=None, *, stdin=None, default_config=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--permission-notices', action='store_true',
+                        help='Opt in to permission-attempt alerts; these may be auto-resolved without a visible prompt')
     parser.add_argument('--trace', type=Path, help='Append timing metadata to this JSONL file')
     parser.add_argument('--config', type=Path,
                         default=default_config or Path.home() / '.config/desk-pet/codex.json')
@@ -153,7 +158,9 @@ def main(argv=None, *, stdin=None, default_config=None):
         os.environ.update(load_config(args.config))
         publisher = LazyPublisher(trace)
         trace('dispatch_start')
-        handle(event, publisher, args.state)
+        if event.get('hook_event_name') == 'PermissionRequest' and not args.permission_notices:
+            trace('permission_notice_suppressed', reason='prompt_visibility_unknown')
+        handle(event, publisher, args.state, permission_notices=args.permission_notices)
     except Exception as exc:
         # Do not print payloads, broker credentials, or exception messages.
         trace('hook_error', error=type(exc).__name__)
