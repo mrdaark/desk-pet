@@ -1,5 +1,6 @@
 #include "pet/ui.hpp"
 #include "pet/robot.hpp"
+#include "pet/display_text.hpp"
 #include "lvgl.h"
 #include <string>
 #include <cstdio>
@@ -12,7 +13,8 @@ lv_obj_t *screen,*pet_page,*timer_page,*notice_page,*robot,*caption,*preview_tit
 Screen current=Screen::Pet;bool rendered=false,quiet=false;std::string notices_key;
 void hidden(lv_obj_t* o,bool b){if(b)lv_obj_add_flag(o,LV_OBJ_FLAG_HIDDEN);else lv_obj_remove_flag(o,LV_OBJ_FLAG_HIDDEN);}
 lv_obj_t* container(lv_obj_t*p,int x,int y,int w,int h){auto* o=lv_obj_create(p);lv_obj_remove_style_all(o);lv_obj_set_pos(o,x,y);lv_obj_set_size(o,w,h);lv_obj_remove_flag(o,LV_OBJ_FLAG_SCROLLABLE);return o;}
-lv_obj_t* label(lv_obj_t*p,const char* text,int x,int y,int w){auto* o=lv_label_create(p);lv_label_set_text(o,text);lv_obj_set_pos(o,x,y);lv_obj_set_width(o,w);lv_obj_set_style_text_font(o,&pet_font,0);lv_obj_set_style_text_color(o,lv_color_hex(0xd7e1fc),0);lv_obj_set_style_text_align(o,LV_TEXT_ALIGN_CENTER,0);return o;}
+void set_text(lv_obj_t* label,const char* text){auto normalized=display_text(text);lv_label_set_text(label,normalized.c_str());}
+lv_obj_t* label(lv_obj_t*p,const char* text,int x,int y,int w){auto* o=lv_label_create(p);set_text(o,text);lv_obj_set_pos(o,x,y);lv_obj_set_width(o,w);lv_obj_set_style_text_font(o,&pet_font,0);lv_obj_set_style_text_color(o,lv_color_hex(0xd7e1fc),0);lv_obj_set_style_text_align(o,LV_TEXT_ALIGN_CENTER,0);return o;}
 void click(lv_event_t*e){auto raw=reinterpret_cast<intptr_t>(lv_event_get_user_data(e));
  if(raw>=100){sink({UiAction::Type::Focus,int(raw-100)});return;}
  if(raw>=20&&raw<=22){sink({UiAction::Type::Screen,int(raw-20)});return;}
@@ -70,16 +72,16 @@ void ui_render(const Snapshot&s,Millis n){
  hidden(wake_surface,s.controls_visible);
  hidden(attention_frame,!s.attention_active);
  if(s.attention_active){int pulse=int(70+170*(0.5+0.5*std::sin(double(s.attention_elapsed)/160)));lv_obj_set_style_border_opa(attention_frame,static_cast<lv_opa_t>(pulse),0);}
- char light_text[64];std::snprintf(light_text,sizeof(light_text),"Яркость: %u%%",unsigned(s.brightness));lv_label_set_text(brightness_label,light_text);lv_label_set_text(dim_label,s.auto_dim?"Автозатемнение: да":"Автозатемнение: нет");
- if(quiet!=s.quiet){quiet=s.quiet;lv_label_set_text(quiet_label,quiet?"Тихо: да":"Тихо");}
+ char light_text[64];std::snprintf(light_text,sizeof(light_text),"Яркость: %u%%",unsigned(s.brightness));set_text(brightness_label,light_text);set_text(dim_label,s.auto_dim?"Автозатемнение: да":"Автозатемнение: нет");
+ if(quiet!=s.quiet){quiet=s.quiet;set_text(quiet_label,quiet?"Тихо: да":"Тихо");}
  char text[64];unsigned unread=0;for(auto&a:s.notices)if(a.unread)++unread;
- std::snprintf(text,sizeof(text),"%s / %u",s.mqtt?"MQTT online":s.wifi?"Wi-Fi online":"offline",unread);lv_label_set_text(connection_label,text);
+ std::snprintf(text,sizeof(text),"%s / %u",s.mqtt?"MQTT online":s.wifi?"Wi-Fi online":"offline",unread);set_text(connection_label,text);
  if(current==Screen::Pet){robot_render(s.mood,n,s.attention_active,s.attention_elapsed);const Notice* preview=nullptr;
   for(const auto& a:s.notices)if(a.id==s.preview_notice_id){preview=&a;break;}
   hidden(preview_title,!preview);lv_obj_set_y(caption,preview?285:265);
-  lv_label_set_text(preview_title,preview?preview->title.c_str():"");
-  lv_label_set_text(caption,preview?(preview->message.empty()?preview->title.c_str():preview->message.c_str()):mood_text(s.mood));hidden(bar,!s.timer_running);if(s.timer_running){uint32_t total=s.break_offered?300:s.focus_minutes*60;lv_bar_set_value(bar,int(100*(total-s.remaining)/total),LV_ANIM_OFF);}}
- if(current==Screen::Timer){std::snprintf(text,sizeof(text),"%02lu:%02lu",static_cast<unsigned long>(s.remaining/60),static_cast<unsigned long>(s.remaining%60));lv_label_set_text(time_label,text);lv_label_set_text(timer_state,s.break_offered?"Перерыв / 5 минут":"Время сосредоточиться");lv_label_set_text(toggle_label,s.timer_running?"Пауза":"Начать");}
+  set_text(preview_title,preview?preview->title.c_str():"");
+  set_text(caption,preview?(preview->message.empty()?preview->title.c_str():preview->message.c_str()):mood_text(s.mood));hidden(bar,!s.timer_running);if(s.timer_running){uint32_t total=s.break_offered?300:s.focus_minutes*60;lv_bar_set_value(bar,int(100*(total-s.remaining)/total),LV_ANIM_OFF);}}
+ if(current==Screen::Timer){std::snprintf(text,sizeof(text),"%02lu:%02lu",static_cast<unsigned long>(s.remaining/60),static_cast<unsigned long>(s.remaining%60));set_text(time_label,text);set_text(timer_state,s.break_offered?"Перерыв / 5 минут":"Время сосредоточиться");set_text(toggle_label,s.timer_running?"Пауза":"Начать");}
  std::string key=s.active_notice_id;for(auto&a:s.notices)key+=a.id+(a.unread?"!":".");
  if(key!=notices_key||lv_obj_get_child_count(notice_list)==0){notices_key=key;lv_obj_clean(notice_list);int y=0;
   if(s.notices.empty())label(notice_list,"Пока событий нет",0,65,420);
