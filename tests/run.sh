@@ -10,6 +10,8 @@ g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Icomponents/pet_core/include tes
 .test-build/test_orientation
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Itests/board_stubs -Icomponents/pet_core/include -Icomponents/pet_board/include tests/test_imu.cpp components/pet_board/imu.cpp -o .test-build/test_imu
 .test-build/test_imu
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Itests/board_stubs -Icomponents/pet_core/include -Icomponents/pet_board/include tests/test_power.cpp components/pet_board/power.cpp -o .test-build/test_power
+.test-build/test_power
 if [ -f tests/test_protocol.cpp ]; then
   gcc -std=c99 -Wall -Wextra -Werror -DCJSON_NESTING_LIMIT=16 -c components/pet_protocol/vendor/cJSON.c -o .test-build/cJSON.o
   g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Icomponents/pet_core/include -Icomponents/pet_protocol/include -Icomponents/pet_protocol/vendor tests/test_protocol.cpp components/pet_protocol/protocol.cpp .test-build/cJSON.o -o .test-build/test_protocol

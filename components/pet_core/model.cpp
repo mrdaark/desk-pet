@@ -1,6 +1,18 @@
 #include "pet/model.hpp"
 #include <algorithm>
 namespace pet {
+bool Model::hardware_gesture(ButtonId key,Gesture g,Millis n){
+ if(key==ButtonId::Power&&g==Gesture::Hold)return true;
+ if(key==ButtonId::User){gesture(g,n);return false;}
+ activity_=n;controls_activity_=n;
+ if(asleep_){asleep_=false;return false;}
+ if(key==ButtonId::Power){
+  if(g==Gesture::Single)asleep_=true;
+  else if(g==Gesture::Double)set_quiet(!quiet_);
+ }else if(g==Gesture::Hold)set_screen(Screen::Pet);
+ else set_screen(static_cast<Screen>((static_cast<int>(screen_)+(g==Gesture::Double?2:1))%3));
+ return false;
+}
 void Model::set_focus_minutes(uint32_t n){if((n==15||n==25||n==45)&&!timer_.active()){focus_=n;break_=false;}}
 void Model::timer_toggle(Millis n){if(timer_.running())timer_.pause(n);else if(timer_.active())timer_.resume(n);else timer_.start(n,break_?300:focus_*60);activity_=n;}
 void Model::timer_reset(){timer_.reset();break_=false;}

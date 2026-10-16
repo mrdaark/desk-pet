@@ -6,6 +6,7 @@ namespace pet {
 using Millis=uint64_t;
 enum class Screen { Pet, Timer, Notifications };
 enum class Gesture { Single, Double, Hold };
+enum class ButtonId { User, Boot, Power };
 enum class EventType { Info, Done, Alert };
 enum class TaskState { Idle, Working, Waiting, Done, Error };
 enum class Mood { Idle, Happy, Working, Waiting, Done, Alert, Sleep };

@@ -1,5 +1,6 @@
 #include "pet/board.hpp"
 #include "pet/imu.hpp"
+#include "pet/power.hpp"
 #include "lvgl.h"
 #include "bsp/display.h"
 #include "esp_lv_adapter.h"
@@ -30,8 +31,11 @@ bool pet::imu_init(){return true;}
 bool pet::imu_read(pet::Accel& a){a=sample;return true;}
 
 esp_err_t bsp_display_brightness_set(int){return ESP_OK;}
-esp_err_t gpio_config(const gpio_config_t*){return ESP_OK;}
-int gpio_get_level(int){return 1;}
+static uint64_t configured=0;static int levels[19]={};
+esp_err_t gpio_config(const gpio_config_t*c){configured|=c->pin_bit_mask;if(c->pin_bit_mask==(1ULL<<16))assert(c->pull_up_en==0);return ESP_OK;}
+int gpio_get_level(int pin){return levels[pin];}
+bool pet::power_init(){return true;}
+bool pet::power_off(){return true;}
 int64_t esp_timer_get_time(){return 0;}
 int main(){
  pet::board_ui_lock();
@@ -41,6 +45,13 @@ int main(){
  try{pet::board_ui_lock();}catch(const std::runtime_error&){stopped=true;}
  assert(stopped);assert(unlocks==1);
  result=ESP_OK;assert(pet::board_init());
+ assert((configured&((1ULL<<0)|(1ULL<<16)|(1ULL<<18)))==((1ULL<<0)|(1ULL<<16)|(1ULL<<18)));
+ levels[0]=levels[18]=1;levels[16]=0;
+ for(auto key:{pet::ButtonId::User,pet::ButtonId::Boot,pet::ButtonId::Power})assert(!pet::board_button_pressed(key));
+ levels[0]=0;assert(pet::board_button_pressed(pet::ButtonId::Boot));
+ assert(!pet::board_button_pressed(pet::ButtonId::User));
+ levels[18]=0;assert(pet::board_button_pressed(pet::ButtonId::User));
+ levels[16]=1;assert(pet::board_button_pressed(pet::ButtonId::Power));
  for(unsigned n=0;n<=500;n+=100)pet::board_poll_orientation(n);
  assert(panel_index==0&&invalidations==1);
  lv_indev_data_t data{};input.read_cb(&input,&data);

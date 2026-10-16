@@ -6,6 +6,7 @@
 #include "esp_log.h"
 #include "esp_lv_adapter.h"
 #include "pet/imu.hpp"
+#include "pet/power.hpp"
 #include "pet/orientation.hpp"
 #include "sdkconfig.h"
 #include "lvgl.h"
@@ -23,9 +24,14 @@ static void rotated_touch_read(lv_indev_t* input,lv_indev_data_t* data){
  data->point.x=p.x;data->point.y=p.y;
 }
 bool board_init(){
- gpio_config_t cfg={}; cfg.pin_bit_mask=1ULL<<18; cfg.mode=GPIO_MODE_INPUT;cfg.pull_up_en=GPIO_PULLUP_ENABLE;
+ gpio_config_t cfg={}; cfg.pin_bit_mask=(1ULL<<18)|(1ULL<<0); cfg.mode=GPIO_MODE_INPUT;cfg.pull_up_en=GPIO_PULLUP_ENABLE;
+ if(gpio_config(&cfg)!=ESP_OK)return false;
+ // PWRON is inverted by BSS138: SYS_OUT/GPIO16 is high while pressed.
+ // It has an external pull-up; leave internal pulls disabled.
+ cfg={};cfg.pin_bit_mask=1ULL<<16;cfg.mode=GPIO_MODE_INPUT;
  if(gpio_config(&cfg)!=ESP_OK)return false;
  if(!bsp_display_start())return false;
+ if(!power_init())ESP_LOGW("pet.board","AXP2101 unavailable: power-off control disabled");
  if(bsp_display_brightness_set(brightness)!=ESP_OK)return false;
  board_ui_lock();
  touch=bsp_display_get_input_dev();
@@ -34,7 +40,13 @@ bool board_init(){
  auto_rotation=touch&&native_touch_read&&imu_init();
  return true;
 }
-bool board_button_pressed(){return gpio_get_level(GPIO_NUM_18)==0;}
+bool board_button_pressed(ButtonId key){
+ switch(key){
+ case ButtonId::Boot:return gpio_get_level(GPIO_NUM_0)==0;
+ case ButtonId::Power:return gpio_get_level(GPIO_NUM_16)!=0;
+ default:return gpio_get_level(GPIO_NUM_18)==0;
+ }
+}
 void board_set_brightness(uint8_t p){if(p>100)p=100;if(p!=brightness){brightness=p;if(!sleeping)ESP_ERROR_CHECK_WITHOUT_ABORT(bsp_display_brightness_set(p));}}
 void board_set_display_sleep(bool s){if(s!=sleeping){sleeping=s;ESP_ERROR_CHECK_WITHOUT_ABORT(bsp_display_brightness_set(s?0:brightness));}}
 Millis board_now(){return esp_timer_get_time()/1000;}

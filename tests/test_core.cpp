@@ -92,5 +92,29 @@ int main() {
   controls.touch(18000);assert(controls.snapshot(18000).controls_visible);
   assert(!controls.snapshot(33000).controls_visible);
   controls.gesture(Gesture::Single,34000);assert(controls.snapshot(34000).controls_visible);
+  Model physical;
+  assert(!physical.hardware_gesture(ButtonId::Boot,Gesture::Single,100));
+  assert(physical.snapshot(100).screen==Screen::Timer);
+  physical.hardware_gesture(ButtonId::Boot,Gesture::Double,200);
+  assert(physical.snapshot(200).screen==Screen::Pet);
+  physical.hardware_gesture(ButtonId::Power,Gesture::Single,300);
+  assert(physical.snapshot(300).asleep);
+  physical.hardware_gesture(ButtonId::Boot,Gesture::Single,400);
+  assert(!physical.snapshot(400).asleep&&physical.snapshot(400).screen==Screen::Pet);
+  physical.hardware_gesture(ButtonId::Power,Gesture::Double,500);
+  assert(physical.snapshot(500).quiet);
+  physical.set_sleep(true);
+  assert(physical.hardware_gesture(ButtonId::Power,Gesture::Hold,600));
+  physical.hardware_gesture(ButtonId::User,Gesture::Single,700);
+  assert(!physical.snapshot(700).asleep);
+  physical.hardware_gesture(ButtonId::User,Gesture::Double,800);
+  assert(physical.snapshot(800).screen==Screen::Timer);
+  Button power_key(3000);
+  power_key.update(false,0);power_key.update(true,100);power_key.update(true,140);
+  assert(!power_key.update(true,1140));
+  assert(!power_key.update(true,3139));
+  assert(power_key.update(true,3140)==Gesture::Hold);
+  power_key.update(false,3200);power_key.update(false,3240);
+  assert(!power_key.update(false,3600)); // Hold never emits a short click.
   std::cout<<"core: all timer/button/model scenarios passed\n";
 }

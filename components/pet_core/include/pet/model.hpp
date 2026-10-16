@@ -11,6 +11,8 @@ class Model {
  const Notice* selected_notice()const;
  const Notice* preview_notice()const;
 public:
+ // Returns true only for an explicit power-off hold, including while asleep.
+ bool hardware_gesture(ButtonId,Gesture,Millis);
  void gesture(Gesture,Millis); void set_screen(Screen);void cycle_notice(int direction);
  void set_focus_minutes(uint32_t); bool push_notice(Notice,Millis);
  void set_task(ExternalTask); void set_quiet(bool b){quiet_=b;if(b)attention_armed_=false;}

@@ -1,4 +1,5 @@
 #include "pet/board.hpp"
+#include "pet/power.hpp"
 #include "pet/button.hpp"
 #include "pet/model.hpp"
 #include "pet/network.hpp"
@@ -13,7 +14,7 @@
 #include <memory>
 #include <atomic>
 namespace {
-pet::Model model;pet::Button button;
+pet::Model model;pet::Button button,boot_button,power_button(3000);
 QueueHandle_t network_queue=nullptr;std::atomic<unsigned> dropped{0};
 nvs_handle_t settings=0;bool have_settings=false,dirty=false;pet::Millis save_after=0;
 void persist(){
@@ -62,7 +63,21 @@ void frame(lv_timer_t*){
    case pet::NetworkEvent::Kind::Connection:model.set_connection(e->wifi,e->mqtt);break;
   }
  }
- if(auto g=button.update(pet::board_button_pressed(),n))model.gesture(*g,n);
+ struct Key {pet::ButtonId id;pet::Button* input;};
+ const Key keys[]={{pet::ButtonId::User,&button},{pet::ButtonId::Boot,&boot_button},{pet::ButtonId::Power,&power_button}};
+ for(const auto& key:keys){
+  if(auto g=key.input->update(pet::board_button_pressed(key.id),n)){
+   ESP_LOGI("pet.app","Button %u gesture %u",unsigned(key.id),unsigned(*g));
+   auto before=model.snapshot(n);
+   if(model.hardware_gesture(key.id,*g,n)){
+    persist();
+    if(pet::power_off()){model.set_sleep(true);pet::board_set_display_sleep(true);return;}
+    ESP_LOGE("pet.app","AXP2101 power-off failed");
+    model.push_notice({"power-off:"+std::to_string(n),pet::EventType::Alert,"Не удалось выключить","Удерживай PWR 6 секунд",n+300000,true},n);
+   }
+   if(model.snapshot(n).quiet!=before.quiet){dirty=true;save_after=n+500;}
+  }
+ }
  model.tick(n);auto s=model.snapshot(n);
  pet::board_set_brightness(s.dimmed?uint8_t(8):s.brightness);pet::board_set_display_sleep(s.asleep);
  ui_render(s,n);if(dirty&&n>=save_after)persist();
