@@ -13,6 +13,6 @@ a.output.parent.mkdir(parents=True,exist_ok=True)
 with zipfile.ZipFile(a.output,'w',zipfile.ZIP_DEFLATED) as z:
     for name in files:
         if not name or name.startswith(('.git','.superpowers/','.worktrees/')): continue
-        if name in ('sdkconfig','sdkconfig.old') or '/__pycache__/' in name: raise ValueError(f'Forbidden packaged file: {name}')
+        if name in ('sdkconfig','sdkconfig.old') or '/__pycache__/' in name or (Path(name).name.startswith('.env') and Path(name).name!='.env.example'): raise ValueError(f'Forbidden packaged file: {name}')
         z.write(root/name,arcname='desk-pet/'+name)
 print(a.output.resolve())

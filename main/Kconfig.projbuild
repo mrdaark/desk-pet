@@ -29,10 +29,11 @@ config PET_OTA_ENABLE
         Requires two OTA app slots. An empty token disables the HTTP endpoint.
         Selecting this option also enables bootloader application rollback.
 config PET_OTA_TOKEN
-    string "OTA Bearer token (32..128 letters, digits, hyphen, underscore)"
+    string "OTA Bearer token (fallback if project .env is absent)"
     depends on PET_OTA_ENABLE
     default ""
     help
+        Prefer PET_OTA_TOKEN in the project .env file; it overrides this field.
         Generate with: openssl rand -hex 32
         HTTP is unencrypted; use only on a trusted local network.
 config PET_MQTT_URI

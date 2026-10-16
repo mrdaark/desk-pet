@@ -11,6 +11,12 @@
 #include <array>
 #include <cstring>
 #include <string>
+#ifdef PET_OTA_ENV_FILE
+#include "pet_ota_env.h"
+#endif
+#ifndef PET_OTA_BUILD_TOKEN
+#define PET_OTA_BUILD_TOKEN CONFIG_PET_OTA_TOKEN
+#endif
 
 namespace pet {
 namespace {
@@ -30,7 +36,7 @@ bool authorized(httpd_req_t* req){
  char header[136]={};
  size_t size=httpd_req_get_hdr_value_len(req,"Authorization");
  if(!size||size>=sizeof(header)||httpd_req_get_hdr_value_str(req,"Authorization",header,sizeof(header))!=ESP_OK)return false;
- std::string expected=std::string("Bearer ")+CONFIG_PET_OTA_TOKEN;
+ std::string expected=std::string("Bearer ")+PET_OTA_BUILD_TOKEN;
  if(size!=expected.size())return false;
  unsigned difference=0;for(size_t i=0;i<size;i++)difference|=unsigned(static_cast<unsigned char>(header[i])^static_cast<unsigned char>(expected[i]));
  return difference==0;
@@ -94,7 +100,7 @@ bool pending(){
 bool ota_start(){
 #if CONFIG_PET_OTA_ENABLE
  if(server)return true;
- const std::string token=CONFIG_PET_OTA_TOKEN;
+ const std::string token=PET_OTA_BUILD_TOKEN;
  if(token.empty()){ESP_LOGW("pet.ota","HTTP OTA disabled: token is empty");return true;}
  if(token.size()<32||token.size()>128||token.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")!=std::string::npos){ESP_LOGE("pet.ota","OTA token must be 32..128 URL-safe characters");return false;}
  esp_timer_create_args_t args={};args.callback=[](void*){esp_restart();};args.name="ota_restart";

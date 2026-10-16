@@ -31,4 +31,9 @@ for ota_token in '""' '"short"'; do
 done
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -DCONFIG_PET_OTA_ENABLE=0 -Itests/ota_stubs -Icomponents/pet_ota/include tests/test_ota.cpp components/pet_ota/ota.cpp -o .test-build/test_ota_disabled
 .test-build/test_ota_disabled
+mkdir -p .test-build/ota-env
+python3 -c 'from pathlib import Path; Path(".test-build/ota-env/settings.env").write_text("PET_OTA_TOKEN="+"d"*64+"\n")'
+python3 tools/ota_env.py --env .test-build/ota-env/settings.env --header .test-build/ota-env/pet_ota_env.h
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -DPET_OTA_ENV_FILE=1 -DCONFIG_PET_OTA_TOKEN='"short"' -I.test-build/ota-env -Itests/ota_stubs -Icomponents/pet_ota/include tests/test_ota.cpp components/pet_ota/ota.cpp -o .test-build/test_ota_env
+.test-build/test_ota_env
 if [ -f tests/test_tools.py ]; then python3 -m unittest discover -s tests -p 'test_*.py'; fi

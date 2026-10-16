@@ -8,6 +8,12 @@
 #include <cassert>
 #include <cstring>
 #include <iostream>
+#ifdef PET_OTA_ENV_FILE
+#include "pet_ota_env.h"
+#endif
+#ifndef PET_OTA_BUILD_TOKEN
+#define PET_OTA_BUILD_TOKEN CONFIG_PET_OTA_TOKEN
+#endif
 static esp_err_t(*handler)(httpd_req_t*)=nullptr;
 static esp_partition_t running{4096,"ota_0"},target{4096,"ota_1"};
 static esp_app_desc_t app{};
@@ -47,17 +53,17 @@ esp_err_t httpd_resp_set_type(httpd_req_t*,const char*){return ESP_OK;}
 esp_err_t httpd_resp_set_hdr(httpd_req_t*,const char*,const char*){return ESP_OK;}
 esp_err_t httpd_resp_send(httpd_req_t*r,const char*s,int){r->response=s;return ESP_OK;}
 static httpd_req_t request(){
- httpd_req_t r;r.auth="Bearer 0123456789abcdef0123456789abcdef";
+ httpd_req_t r;r.auth=std::string("Bearer ")+PET_OTA_BUILD_TOKEN;
  r.body.resize(sizeof(esp_image_header_t)+sizeof(esp_image_segment_header_t)+sizeof(esp_app_desc_t)+128,'x');
  r.body[0]=char(0xe9);esp_app_desc_t desc=app;desc.magic_word=ESP_APP_DESC_MAGIC_WORD;
  std::memcpy(r.body.data()+sizeof(esp_image_header_t)+sizeof(esp_image_segment_header_t),&desc,sizeof(desc));
  r.content_len=r.body.size();return r;
 }
 int main(){
- if(!CONFIG_PET_OTA_ENABLE||std::string(CONFIG_PET_OTA_TOKEN).empty()){
+ if(!CONFIG_PET_OTA_ENABLE||std::string(PET_OTA_BUILD_TOKEN).empty()){
   assert(pet::ota_start());assert(!handler);std::cout<<"ota: endpoint disabled without opt-in/token\n";return 0;
  }
- if(std::string(CONFIG_PET_OTA_TOKEN).size()<32){
+ if(std::string(PET_OTA_BUILD_TOKEN).size()<32){
   assert(!pet::ota_start());assert(!handler);std::cout<<"ota: weak token rejected\n";return 0;
  }
  std::strcpy(app.project_name,"desk_pet");assert(pet::ota_start());assert(handler);
