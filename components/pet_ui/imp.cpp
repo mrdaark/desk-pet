@@ -8,8 +8,9 @@ namespace pet {
 namespace {
 constexpr size_t width=80,height=104,frame_size=width*height*4;
 lv_obj_t *root=nullptr,*image=nullptr;
-std::array<lv_image_dsc_t,8> frames{};
-unsigned previous=8;
+std::array<lv_image_dsc_t,32> frames{};
+unsigned active_sequence=8;Millis sequence_started=0;
+unsigned previous=32;
 unsigned pose(Mood mood){
  switch(mood){
  case Mood::Working:return 1;
@@ -23,7 +24,7 @@ unsigned pose(Mood mood){
 }
 }
 void robot_init(lv_obj_t* parent){
- root=parent;previous=8;
+ root=parent;previous=32;active_sequence=8;sequence_started=0;
  for(size_t i=0;i<frames.size();i++){
   auto& f=frames[i];f={};
   f.header.magic=LV_IMAGE_HEADER_MAGIC;f.header.cf=LV_COLOR_FORMAT_ARGB8888;
@@ -36,7 +37,19 @@ void robot_init(lv_obj_t* parent){
  lv_image_set_src(image,&frames[0]);
 }
 void robot_render(Mood mood,Millis now,bool attention,Millis elapsed){
- unsigned selected=attention?7:pose(mood);
+ unsigned sequence=attention?7:pose(mood);
+ if(sequence!=active_sequence){active_sequence=sequence;sequence_started=now;}
+ Millis clock=attention?elapsed:(now>=sequence_started?now-sequence_started:0);
+ unsigned phase=0;
+ if(sequence==0){
+  // Rest with open eyes, then half-closed -> blink -> reopening.
+  auto blink=clock%2900;
+  if(blink>=2600)phase=1+unsigned((blink-2600)/100);
+ }else{
+  constexpr unsigned interval[]={0,120,240,120,160,180,600,120};
+  phase=unsigned((clock/interval[sequence])%4);
+ }
+ unsigned selected=sequence*4+phase;
  if(selected!=previous){lv_image_set_src(image,&frames[selected]);previous=selected;}
  int bob=mood==Mood::Sleep?0:int(std::sin(double(now)/800)*3);
  int drift=int(std::sin(double(now)/47000)*4);
