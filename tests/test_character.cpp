@@ -45,6 +45,14 @@ int main(){
  }
  pet::robot_render(pet::Mood::Alert,6720,false,0);
  assert(image->source->data==imp_test_data+20*80*104*4);
+ // Completion celebrates immediately and keeps its clock after attention ends.
+ pet::robot_render(pet::Mood::Done,7000,true,0);
+ for(unsigned phase=0;phase<4;phase++){
+  pet::robot_render(pet::Mood::Done,7000+phase*120,true,phase*120);
+  assert(image->source->data==imp_test_data+(12+phase)*80*104*4);
+ }
+ pet::robot_render(pet::Mood::Done,11000,false,0);
+ assert(image->source->data==imp_test_data+13*80*104*4);
 #endif
  for(auto mood:moods)for(unsigned t=0;t<4000;t+=40){
   pet::robot_render(mood,t,true,t);

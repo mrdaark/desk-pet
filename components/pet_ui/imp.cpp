@@ -37,8 +37,8 @@ void robot_init(lv_obj_t* parent){
  lv_image_set_src(image,&frames[0]);
 }
 void robot_render(Mood mood,Millis now,bool attention,Millis elapsed){
- // An urgent alert must not be replaced by the friendly notification wave.
- bool greeting=attention&&mood!=Mood::Alert;
+ // Alerts and completion keep their own animation during notification attention.
+ bool greeting=attention&&mood!=Mood::Alert&&mood!=Mood::Done;
  unsigned sequence=greeting?7:pose(mood);
  if(sequence!=active_sequence){active_sequence=sequence;sequence_started=now;}
  Millis clock=greeting?elapsed:(now>=sequence_started?now-sequence_started:0);

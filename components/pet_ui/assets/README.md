@@ -22,8 +22,9 @@ with four animation phases from left to right:
 
 Changing states restarts that state's sequence. Attention uses elapsed time
 from the notification and returns to the current normal state afterwards.
-Urgent alerts keep their frightened/fire sequence during attention instead of
-switching to the friendly wave; their sequence continues when attention ends.
+Urgent alerts keep their frightened/fire sequence and completion keeps its
+celebration during attention instead of switching to the friendly wave.
+Both sequences continue without restarting when attention ends.
 Pose changes and local hand/eye/tail animation are baked into the frames;
 whole-character bobbing/jumping still runs as an additional layer.
 
