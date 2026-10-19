@@ -24,6 +24,8 @@ g++ -std=c++17 -Wall -Wextra -Werror -pedantic -DPET_TEST_IMP -Itests/character_
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Icomponents/pet_ui/include tests/test_display_text.cpp -o .test-build/test_display_text
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Itests/character_stubs -Icomponents/pet_core/include -Icomponents/pet_ui/include tests/test_status.cpp components/pet_ui/status.cpp -o .test-build/test_status
 .test-build/test_status
+g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Itests/character_stubs -Icomponents/pet_core/include -Icomponents/pet_ui/include tests/test_ui.cpp components/pet_ui/ui.cpp components/pet_ui/status.cpp -o .test-build/test_ui
+.test-build/test_ui
 .test-build/test_display_text
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Itests/ota_stubs -Icomponents/pet_ota/include tests/test_ota.cpp components/pet_ota/ota.cpp -o .test-build/test_ota
 .test-build/test_ota
