@@ -3,6 +3,12 @@ set(character_assets "")
 if(CONFIG_PET_CHARACTER_IMP)
     set(character_source "imp.cpp")
     set(character_assets "assets/imp_frames.bin")
+elseif(CONFIG_PET_CHARACTER_GOOSE)
+    set(character_source "animal.cpp")
+    set(character_assets "assets/goose_frames.bin")
+elseif(CONFIG_PET_CHARACTER_MANUL)
+    set(character_source "animal.cpp")
+    set(character_assets "assets/manul_frames.bin")
 endif()
 idf_component_register(SRCS "ui.cpp" "status.cpp" "${character_source}" "fonts/pet_font.c"
     INCLUDE_DIRS "include" REQUIRES pet_core lvgl__lvgl

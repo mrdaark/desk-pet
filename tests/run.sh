@@ -21,6 +21,10 @@ g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Itests/character_stubs -Icompone
 .test-build/test_character_robot
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -DPET_TEST_IMP -Itests/character_stubs -Icomponents/pet_core/include -Icomponents/pet_ui/include tests/test_character.cpp components/pet_ui/imp.cpp -o .test-build/test_character_imp
 .test-build/test_character_imp
+for animal in GOOSE MANUL; do
+  g++ -std=c++17 -Wall -Wextra -Werror -pedantic -DCONFIG_PET_CHARACTER_${animal}=1 -Itests/character_stubs -Icomponents/pet_core/include -Icomponents/pet_ui/include tests/test_animal.cpp components/pet_ui/animal.cpp -o .test-build/test_animal
+  .test-build/test_animal
+done
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Icomponents/pet_ui/include tests/test_display_text.cpp -o .test-build/test_display_text
 g++ -std=c++17 -Wall -Wextra -Werror -pedantic -Itests/character_stubs -Icomponents/pet_core/include -Icomponents/pet_ui/include tests/test_status.cpp components/pet_ui/status.cpp -o .test-build/test_status
 .test-build/test_status

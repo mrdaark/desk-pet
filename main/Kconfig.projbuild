@@ -3,12 +3,16 @@ choice PET_CHARACTER
     prompt "Character"
     default PET_CHARACTER_ROBOT
     help
-        Select the character compiled into the firmware. Both variants use
+        Select the character compiled into the firmware. All variants use
         the same notifications, timer, touch controls and attention animation.
 config PET_CHARACTER_ROBOT
     bool "Blue robot (default)"
 config PET_CHARACTER_IMP
     bool "Pixel imp (red devil with trident)"
+config PET_CHARACTER_GOOSE
+    bool "Mischievous goose (cartoon)"
+config PET_CHARACTER_MANUL
+    bool "Manul (fluffy blue-eyed cartoon)"
 endchoice
 config PET_ORIENTATION_OFFSET
     int "Auto-rotation mounting offset (quarter turns clockwise, 0..3)"
